@@ -246,7 +246,8 @@ module Droom::Api
     end
 
     def eligible_event_staff
-      raise Droom::AccessDenied unless current_user&.admin?
+      caller = current_user
+      raise Droom::AccessDenied unless caller && (caller.admin? || caller.permitted?('csw.login'))
 
       users = Droom::User.undeleted.joins(:groups)
         .where(droom_groups: { slug: 'croucher-office' })
