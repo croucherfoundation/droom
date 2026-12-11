@@ -3,6 +3,10 @@ Droom::Engine.routes.draw do
   root to: "dashboard#index"
   get "/dashboard" => "dashboard#index", :as => :dashboard
 
+  get "/csw/staff-authentication/authorize", to: "csw_staff_authentications#authorize"
+  post "/api/csw/staff-authentication/redeem", to: "csw_staff_authentications#redeem"
+  post "/api/csw/staff-authentication/verify", to: "csw_staff_authentications#verify"
+
   match '/suggestions'  => 'suggestions#index', as: "suggestions", via: [:get, :options]
   match '/suggestions/:type'  => 'suggestions#index', via: [:get, :options]
 
