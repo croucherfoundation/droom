@@ -69,6 +69,12 @@ module Droom
 
     scope :between, -> start, finish { where(['start > :start AND start < :finish AND (finish IS NULL or finish < :finish)', :start => start, :finish => finish]) }
 
+    # Homepage extract only. Screening deadlines remain available in Calendar and feeds.
+    scope :for_dashboard_extract, -> {
+      screening_types = Droom::EventType.where(slug: "screening").reorder(nil).select(:id)
+      where(event_type_id: nil).or(where.not(event_type_id: screening_types))
+    }
+
     scope :future_and_current, -> { where(['(end_date IS NOT NULL AND end_date >= :today) OR (finish > :midnight) OR (finish IS NULL AND start > :midnight)', :midnight => Time.zone.now.beginning_of_day, :today => Time.zone.now.to_date]) }
 
     scope :finished, -> { where(['(end_date IS NULL OR end_date < :today) AND ((finish < :midnight) OR (finish IS NULL AND start < :midnight))', :midnight => Time.zone.now.beginning_of_day, :today => Time.zone.now.to_date]) }
