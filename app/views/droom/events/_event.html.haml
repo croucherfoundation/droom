@@ -20,9 +20,9 @@
 - div_data = {refreshing: event_path(event, format: :js)}
 
 %div{:class => cssclasses.join(' '), id: "event_#{event.id}", data: div_data}
-  = link_to event_url(event) do
+  = link_to event_url(event), aria: {label: event.name} do
     - if is_outside_event
-      %button.color_button{ style: "background-color: #{get_profile_color}; float: left;" }
+      %span.color_button{ style: "background-color: #{get_profile_color}; float: left;" }
     - else
       .standard-datemark
         %span.mon= event.start.strftime('%b')
@@ -68,13 +68,13 @@
         - if event.url?
           .inline
             = t(:website) + ":"
-            = link_to ensure_protocol(event.url), target: "_blank", style: "color:black" do
+            = link_to ensure_protocol(event.url), aria: {label: t(:website)}, target: "_blank", style: "color:black" do
               %svg.icon{style: "height: 28px; padding-bottom: 1px"}
                 %use{href: "#arrow_icon"}
         - if event.video_conference_link?
           .inline
             = t(:conference_call) + ":"
-            = link_to ensure_protocol(event.video_conference_link), target: "_blank", style: "color:black" do
+            = link_to ensure_protocol(event.video_conference_link), aria: {label: t(:conference_call)}, target: "_blank", style: "color:black" do
               %svg.icon{style: "height: 28px; padding-bottom: 1px"}
                 %use{href: "#arrow_icon"}
 
@@ -86,6 +86,6 @@
           - doc_url = droom.folder_document_url(event.documents.first.folder, event.documents.first)
         
         - if doc_url.present?
-          = link_to doc_url, class: 'document pdf no-bg-image', target: "_blank", style: 'white-space: nowrap;' do
+          = link_to doc_url, aria: {label: "PDF · #{event.name}"}, class: 'document pdf no-bg-image', target: "_blank", style: 'white-space: nowrap;' do
             %svg.icon.medium
               %use{"xlink:href" => "#pdf_symbol"}

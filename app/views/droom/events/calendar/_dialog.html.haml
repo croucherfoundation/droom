@@ -1,9 +1,9 @@
 #dialog_overlay.dialog_overlay
   .dialog_wrapper
-    .dialog_panel
+    .dialog_panel{role: "dialog", aria: {modal: "true", labelledby: "dialog_title"}}
       .dialog_header
         %h3#dialog_title.dialog_title Date Placeholder
-        %button#dialog_close.dialog_close_btn
+        %button#dialog_close.dialog_close_btn{type: "button", aria: {label: "Close"}}
           %svg 
             %use{ href: "#close_icon" }
       .dialog_content
