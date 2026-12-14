@@ -1,0 +1,8 @@
+zh:
+  droom:
+    csw_identity:
+      title: "連結 CSW 及裘槎帳戶"
+      croucher_account: "目前登入的裘槎帳戶：%{email}。"
+      explanation: "要將 %{email} 的 CSW 參加者帳戶連結至此裘槎帳戶嗎？兩個帳戶將保留原有密碼。連結不會授予職員權限或活動報名資格。"
+      confirm: "確認連結帳戶"
+      complete: "帳戶已連結。請返回 CSW 並再次選擇申請，之後無須再次登入。"

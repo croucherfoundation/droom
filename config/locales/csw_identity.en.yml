@@ -1,0 +1,8 @@
+en:
+  droom:
+    csw_identity:
+      title: "Link your CSW and Croucher accounts"
+      croucher_account: "Signed in to Croucher as %{email}."
+      explanation: "Link the CSW attendee account for %{email} to this Croucher account? Both accounts keep their existing passwords. This does not grant staff or booking permissions."
+      confirm: "Confirm account link"
+      complete: "Your accounts are linked. Return to CSW and select Apply again to continue without another sign-in."

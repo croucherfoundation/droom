@@ -52,6 +52,27 @@ callback allowlist.
 Staff recognition revalidates central activity, timeout, and existing permissions;
 it neither provisions attendees nor grants attendee booking access.
 
+## CSW attendee identity linking
+
+`identity_linking_enabled` independently gates `POST /api/csw/attendee-identity`
+and `GET/POST /csw/account-link`. The identity endpoint accepts a purpose-bound,
+60-second signed attendee proof from `droom_client`. It returns an existing
+linked UID or creates a minimal confirmed applicants identity without a password.
+An unlinked email match returns a ten-minute opaque approval URL, not a UID.
+The user must sign in to that Croucher account and explicitly submit the
+CSRF-protected confirmation before `dashboard_client` can save the link.
+
+With the linking flag enabled, API registration/confirmation returns a
+`csw_link.status` telling the caller to sign in to or register at CSW. It does not
+create an attendee, copy passwords, or link by email alone. Existing attendees
+complete ownership verification from their authenticated Apply CTA. Password
+changes in either system stay local while this flag is enabled.
+
+Both apps need the same `CSW_DASHBOARD_URL` and shared secret. Use shared atomic
+Redis caches for replay protection and MySQL named locks for identity creation
+and UID linking. Keep this flag off until the corresponding `droom_client` and
+`dashboard_client` changes are published and consumer lockfiles refreshed.
+
 ## Rich Text Sanitizer Foundation
 
 `Droom::SafeHtmlSanitizer` provides a centralized allowlist sanitizer for rich-text fields.

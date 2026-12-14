@@ -1196,6 +1196,11 @@ module Droom
 
 
     def sync_attendee
+      if Settings.csw_authentication&.identity_linking_enabled == true
+        require "dashboard_client/attendee_link"
+        return DashboardClient::AttendeeLink.registration(uid: uid, email: email)
+      end
+
       csw_attendee = Csw::Attendee.find_by_email(email)
       if csw_attendee.nil?
         Csw::Attendee.new(
@@ -1216,10 +1221,14 @@ module Droom
     end
 
     def confirm_attendee
+      return sync_attendee if Settings.csw_authentication&.identity_linking_enabled == true
+
       Csw::Attendee.confirm(confirmation_token)
     end
 
     def update_password_attendee(new_password)
+      return if Settings.csw_authentication&.identity_linking_enabled == true
+
       if (csw_attendee = Csw::Attendee.find_by_email(email))
         csw_attendee.update(password: new_password) if csw_attendee.user_uid == uid
       end

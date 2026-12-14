@@ -6,6 +6,9 @@ Droom::Engine.routes.draw do
   get "/csw/staff-authentication/authorize", to: "csw_staff_authentications#authorize"
   post "/api/csw/staff-authentication/redeem", to: "csw_staff_authentications#redeem"
   post "/api/csw/staff-authentication/verify", to: "csw_staff_authentications#verify"
+  post "/api/csw/attendee-identity", to: "csw_attendee_identities#resolve"
+  get "/csw/account-link", to: "csw_attendee_identities#show"
+  post "/csw/account-link", to: "csw_attendee_identities#complete"
 
   match '/suggestions'  => 'suggestions#index', as: "suggestions", via: [:get, :options]
   match '/suggestions/:type'  => 'suggestions#index', via: [:get, :options]

@@ -5,14 +5,30 @@ module Droom::Api
 
     skip_before_action :verify_authenticity_token, raise: false
     respond_to :json
+    rescue_from "DashboardClient::AttendeeLink::Unavailable" do |error|
+      Rails.logger.error "Croucher confirmation CSW linking failed (#{error.class.name})"
+      render_api_error(
+        errors: "Your Croucher email was confirmed, but CSW linking is unavailable. Sign in to CSW and try Apply again.",
+        status: :service_unavailable, croucher_email_confirmed: true
+      )
+    end
+    rescue_from "DashboardClient::AttendeeLink::Refused" do |error|
+      Rails.logger.warn "Croucher confirmation CSW link refused: #{error.message}"
+      render_api_error(
+        errors: "Your Croucher email was confirmed, but the CSW account link needs review. Please contact us.",
+        status: :conflict, croucher_email_confirmed: true
+      )
+    end
+
     def show
       @resource = self.resource = resource_class.confirm_by_token(params[:confirmation_token])
       if @resource.errors.empty?
-        @resource.confirm_attendee
+        link = @resource.confirm_attendee
         Droom::SubscribeToMailchimpJob.perform_later(@resource.email, @resource.given_name, @resource.family_name) if Rails.env.production?
         user = sign_in(@resource)
         user_data = get_auth_cookie_for(user)
-        render_api_success(resource: @resource, serializer: Droom::Api::Ex::UserSerializer, user_data: user_data.as_json, message: t('notifications.authentication.email_confirmed'), status: :ok)
+        options = Settings.csw_authentication&.identity_linking_enabled == true ? { csw_link: link } : {}
+        render_api_success(resource: @resource, serializer: Droom::Api::Ex::UserSerializer, user_data: user_data.as_json, message: t('notifications.authentication.email_confirmed'), status: :ok, **options)
       else
         render_api_error(errors: @resource.errors)
       end

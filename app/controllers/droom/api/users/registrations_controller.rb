@@ -7,6 +7,21 @@ module Droom::Api
 
     skip_before_action :verify_authenticity_token, raise: false
 
+    rescue_from "DashboardClient::AttendeeLink::Unavailable" do |error|
+      Rails.logger.error "Croucher signup CSW linking failed (#{error.class.name})"
+      render_api_error(
+        errors: "Your Croucher account was created, but CSW linking is unavailable. Confirm your email, then sign in to CSW and try Apply again.",
+        status: :service_unavailable, croucher_account_created: true
+      )
+    end
+    rescue_from "DashboardClient::AttendeeLink::Refused" do |error|
+      Rails.logger.warn "Croucher signup CSW link refused: #{error.message}"
+      render_api_error(
+        errors: "Your Croucher account was created, but the CSW account link needs review. Please contact us.",
+        status: :conflict, croucher_account_created: true
+      )
+    end
+
     def create
       if spam_request?
         return head :ok
@@ -26,8 +41,9 @@ module Droom::Api
         resource.save
         send_confirmation_instructions(resource)
 
-        resource.sync_attendee
-        render_api_success(message: t('notifications.authentication.signup_success_confirm_email'), status: :created)
+        link = resource.sync_attendee
+        options = Settings.csw_authentication&.identity_linking_enabled == true ? { csw_link: link } : {}
+        render_api_success(message: t('notifications.authentication.signup_success_confirm_email'), status: :created, **options)
       else
         clean_up_passwords resource
         set_minimum_password_length

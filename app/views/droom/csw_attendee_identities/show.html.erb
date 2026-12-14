@@ -1,0 +1,13 @@
+<!doctype html>
+<html lang="<%= I18n.locale %>">
+  <head><meta charset="utf-8"><title><%= t("droom.csw_identity.title") %></title></head>
+  <body>
+    <h1><%= t("droom.csw_identity.title") %></h1>
+    <p><%= t("droom.csw_identity.croucher_account", email: @central_user.email) %></p>
+    <p><%= t("droom.csw_identity.explanation", email: @context.fetch("email")) %></p>
+    <%= form_with url: "/csw/account-link", method: :post, local: true do |form| %>
+      <%= form.hidden_field :code, value: @code %>
+      <%= form.submit t("droom.csw_identity.confirm") %>
+    <% end %>
+  </body>
+</html>

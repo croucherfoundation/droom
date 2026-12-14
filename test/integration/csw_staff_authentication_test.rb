@@ -5,10 +5,12 @@ require "action_controller/railtie"
 require "action_dispatch/testing/integration"
 require "ostruct"
 require "tmpdir"
+require "active_record"
 
 module Api
   module Csw; end
 end
+module Csw; end
 
 $LOAD_PATH.unshift File.expand_path("../../../droom_client/lib", __dir__)
 require_relative "../../../../dashboard/app/controllers/concerns/internal_redirects"
@@ -18,6 +20,10 @@ require_relative "../../lib/droom/auth_cookie"
 require "devise"
 require_relative "../../app/controllers/droom/csw_staff_authentications_controller"
 require_relative "../../../../dashboard/app/controllers/api/csw/staff_authentications_controller"
+require_relative "../../app/services/droom/csw_attendee_identity"
+require_relative "../../app/controllers/droom/csw_attendee_identities_controller"
+require_relative "../../../../dashboard/app/services/csw/attendee_identity"
+require_relative "../../../../dashboard/app/controllers/api/csw/attendee_links_controller"
 
 module Settings
   class << self
@@ -63,6 +69,7 @@ class CswStaffTestApplication < Rails::Application
   config.active_support.to_time_preserves_timezone = :zone
   config.action_dispatch.cookies_serializer = :json
   config.action_dispatch.show_exceptions = :none
+  config.session_store :cookie_store, key: "_csw_identity_test"
   config.middleware.use CswStaffTestMiddleware
 end
 
@@ -74,6 +81,11 @@ STAFF_TEST_APPLICATION.routes.draw do
   get "/csw/staff-authentication/authorize", to: Droom::CswStaffAuthenticationsController.action(:authorize)
   post "/api/csw/staff-authentication/redeem", to: Droom::CswStaffAuthenticationsController.action(:redeem)
   post "/api/csw/staff-authentication/verify", to: Droom::CswStaffAuthenticationsController.action(:verify)
+  post "/api/csw/attendee-identity", to: Droom::CswAttendeeIdentitiesController.action(:resolve)
+  get "/csw/account-link", to: Droom::CswAttendeeIdentitiesController.action(:show)
+  post "/csw/account-link", to: Droom::CswAttendeeIdentitiesController.action(:complete)
+  post "/api/csw/attendee-link/complete", to: "api/csw/attendee_links#complete"
+  post "/api/csw/attendee-link/registration", to: "api/csw/attendee_links#registration"
 end
 
 class CswStaffAuthenticationIntegrationTest < Minitest::Test
