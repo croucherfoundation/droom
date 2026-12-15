@@ -98,6 +98,7 @@ class CswStaffAuthenticationIntegrationTest < Minitest::Test
     def permitted?(_permission) = false
     def last_request_at = nil
     def colloquial_name = "Croucher Staff"
+    def image = OpenStruct.new(attached?: false)
   end
 
   def setup
@@ -176,7 +177,7 @@ class CswStaffAuthenticationIntegrationTest < Minitest::Test
       assert_equal 200, @browser.response.status
       data = JSON.parse(@browser.response.body)
       assert_equal "croucher_staff", data["session_type"]
-      assert_equal %w[account_url display_name], data["profile"].keys.sort
+      assert_equal %w[account_url display_name profile_image_url], data["profile"].keys.sort
       refute_includes @browser.response.body, "central-session"
       assert_equal "private, no-store", @browser.response.headers["Cache-Control"]
       assert_equal "no-referrer", @browser.response.headers["Referrer-Policy"]

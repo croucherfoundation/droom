@@ -87,7 +87,8 @@ module Droom
         "session_token" => user.unique_session_id,
         "profile" => {
           "display_name" => user.colloquial_name.to_s,
-          "account_url" => "#{origin}/users/#{ERB::Util.url_encode(user.uid)}/edit"
+          "account_url" => "#{origin}/users/#{ERB::Util.url_encode(user.uid)}/edit",
+          "profile_image_url" => user.image.attached? ? user.image.url : nil
         }
       }
     end

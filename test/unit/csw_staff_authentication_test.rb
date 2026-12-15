@@ -24,6 +24,7 @@ class CswStaffAuthenticationTest < Minitest::Test
     def timedout?(_time) = timed_out
     def uid = "staff-uid"
     def colloquial_name = "Croucher Staff"
+    def image = OpenStruct.new(attached?: false)
   end
 
   class Users
@@ -76,9 +77,17 @@ class CswStaffAuthenticationTest < Minitest::Test
     assert_equal "central-session", identity["session_token"]
     assert_equal({
       "display_name" => "Croucher Staff",
-      "account_url" => "https://data.croucher.org.hk/users/staff-uid/edit"
+      "account_url" => "https://data.croucher.org.hk/users/staff-uid/edit",
+      "profile_image_url" => nil
     }, identity["profile"])
     assert_raises(Droom::CswStaffAuthentication::Invalid) { redeem(code) }
+  end
+
+  def test_identity_includes_the_existing_uploaded_profile_image
+    image = OpenStruct.new(attached?: true, url: "https://croucher-private.s3.ap-southeast-1.amazonaws.com/staff.jpg")
+    @user.stub(:image, image) do
+      assert_equal image.url, @authentication.identity("central-session").dig("profile", "profile_image_url")
+    end
   end
 
   def test_replay_claim_is_atomic_for_concurrent_redeemers
