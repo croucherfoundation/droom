@@ -87,8 +87,8 @@
         flashElement.style.gridRowEnd = "span 2";
         flashElement.innerHTML = `
           <a href="#" class="closer timezone-flash-close" onclick="this.parentElement.remove(); return false;">close</a>
-          ${message}
         `;
+        flashElement.appendChild(document.createTextNode(message));
 
         flashes.appendChild(flashElement);
 
@@ -99,6 +99,9 @@
       };
 
       Remote.prototype.showDataroomToast = function (message, type) {
+        if (typeof window.CroucherToastMotion?.show === "function") {
+          return window.CroucherToastMotion.show(message, type);
+        }
         if (typeof $.show_dataroom_toast === "function") {
           return $.show_dataroom_toast(message, type);
         }
@@ -136,26 +139,33 @@
           $('input[type="submit"]').css("background-color", "#9b9b8e");
         }
         if (xhr.status !== 409 && xhr.status !== 401) {
-          let responseData = null;
-          if (xhr?.responseText && typeof xhr?.responseText === "string") {
-            const responseText = xhr.responseText.trim();
+          const creatingUser = this._control.is("form[data-account-creation='true']");
+          let validationMessage;
+          if (creatingUser && xhr.status === 422) {
+            // The remote form requests HTML even when Rails returns JSON.
             try {
-              responseData = JSON.parse(responseText);
-            } catch (e) {
-              responseData = null;
+              const { errors } = xhr.responseJSON || JSON.parse(xhr.responseText);
+              if (Array.isArray(errors)) {
+                validationMessage = errors.find(e => typeof e === "string" && e.trim());
+              }
+            } catch {
+              // Never display a raw error page.
             }
           }
 
-          let message =
-            xhr.getResponseHeader("X-Flash-Message") ||
-            "Something went wrong. Please try again.";
-          let type = xhr.getResponseHeader("X-Flash-Type") || "alert";
-
+          const message = validationMessage || xhr.getResponseHeader("X-Flash-Message") ||
+            (creatingUser ? "Could not create the account. Please check the details and try again."
+                          : "Something went wrong. Please try again.");
+          const type = xhr.getResponseHeader("X-Flash-Type") || "alert";
           this.notify(message, type);
 
           event.stopPropagation();
           this._control.removeClass("waiting");
-          this._control.trigger("remote:cancel", null);
+          if (creatingUser) {
+            this._control.find(":submit").removeClass("waiting");
+          } else {
+            this._control.trigger("remote:cancel", null);
+          }
           return this._control.trigger("remote:complete", status);
         }
 

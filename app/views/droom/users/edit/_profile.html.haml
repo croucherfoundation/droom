@@ -12,7 +12,7 @@
 #edit_user
   .standard-modal-overlay.active
     .standard-modal-container.active
-      = form_for user, :html => {:class => 'edit user', :autocomplete => false} do |f|
+      = form_for user, :html => {data: { account_creation: user.new_record? }, :class => 'edit user', :autocomplete => false} do |f|
         .standard-modal-header
           .standard-modal-close-btn.cursor-pointer
             %svg.standard_close_icon

@@ -72,16 +72,15 @@ module Droom
       if @user.save
         respond_with @user
       else
-        email_error = @user.errors.full_messages.find do |msg|
-          msg.end_with?("Email address provided is invalid")
-        end
-        if email_error
-          if request.xhr?
-            render json: { errors: [t("validations.email.invalid")] }, status: :unprocessable_entity
-          else
-            set_alert(t("validations.email.invalid"))
-            redirect_to request.referer
-          end
+        messages = @user.errors.full_messages
+        invalid_email = messages.any? { |msg| msg.end_with?("Email address provided is invalid") }
+        messages = [t("validations.email.invalid")] if invalid_email
+
+        if request.xhr?
+          render json: { errors: messages }, status: :unprocessable_entity
+        else
+          set_alert(messages.to_sentence)
+          redirect_back fallback_location: users_path
         end
       end
     end
