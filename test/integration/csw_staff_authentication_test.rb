@@ -78,6 +78,7 @@ STAFF_TEST_APPLICATION.routes.draw do
   get "/api/csw/staff-authentication/start", to: "api/csw/staff_authentications#start"
   get "/api/csw/staff-authentication/callback", to: "api/csw/staff_authentications#callback"
   get "/api/csw/staff-authentication", to: "api/csw/staff_authentications#show"
+  delete "/api/csw/staff-authentication", to: "api/csw/staff_authentications#destroy"
   get "/csw/staff-authentication/authorize", to: Droom::CswStaffAuthenticationsController.action(:authorize)
   post "/api/csw/staff-authentication/redeem", to: Droom::CswStaffAuthenticationsController.action(:redeem)
   post "/api/csw/staff-authentication/verify", to: Droom::CswStaffAuthenticationsController.action(:verify)
@@ -218,7 +219,11 @@ class CswStaffAuthenticationIntegrationTest < Minitest::Test
       Droom::User.record.unique_session_id = "rotated"
       @browser.get "/api/csw/staff-authentication"
       assert_equal 200, @browser.response.status
-      assert_equal({ "session_type" => "guest", "profile" => nil }, JSON.parse(@browser.response.body))
+      data = JSON.parse(@browser.response.body)
+      assert_equal "guest", data["session_type"]
+      assert_nil data["profile"]
+      assert_equal false, data["recognition_required"]
+      assert data["csrf_token"].present?
       assert_includes @browser.response.headers["Set-Cookie"].to_s, "csw_staff_session="
     end
   end
