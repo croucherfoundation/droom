@@ -2,7 +2,7 @@ module Droom
   class CswStaffAuthenticationsController < ActionController::Base
     include Devise::Controllers::Helpers
 
-    skip_forgery_protection only: [:redeem, :verify]
+    skip_forgery_protection only: [:redeem, :verify, :sign_out]
     before_action :private_response
     before_action :require_feature!
     rescue_from CswStaffAuthentication::Disabled, with: :disabled
@@ -33,6 +33,11 @@ module Droom
     def verify
       authenticate_client!
       render json: authentication.identity(params[:session_token])
+    end
+
+    def sign_out
+      authenticate_client!
+      render json: authentication.sign_out(params[:session_token])
     end
 
     private

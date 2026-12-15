@@ -25,6 +25,10 @@ class CswStaffAuthenticationTest < Minitest::Test
     def uid = "staff-uid"
     def colloquial_name = "Croucher Staff"
     def image = OpenStruct.new(attached?: false)
+    def reset_session_ids!
+      self.unique_session_id = "rotated-session"
+      true
+    end
   end
 
   class Users
@@ -88,6 +92,29 @@ class CswStaffAuthenticationTest < Minitest::Test
     @user.stub(:image, image) do
       assert_equal image.url, @authentication.identity("central-session").dig("profile", "profile_image_url")
     end
+
+  end
+
+  def test_sign_out_revokes_the_central_session_and_is_idempotent
+    assert_equal({ "signed_out" => true }, @authentication.sign_out("central-session"))
+    assert_equal "rotated-session", @user.unique_session_id
+    assert_raises(Droom::CswStaffAuthentication::Invalid) { @authentication.identity("central-session") }
+    assert_equal({ "signed_out" => true }, @authentication.sign_out("central-session"))
+  end
+
+  def test_sign_out_never_reports_success_when_session_reset_fails
+    @user.stub(:reset_session_ids!, false) do
+      assert_raises(Droom::CswStaffAuthentication::Unavailable) { @authentication.sign_out("central-session") }
+    end
+    assert_equal "central-session", @user.unique_session_id
+  end
+
+  def test_sign_out_does_not_revoke_non_staff_and_disabled_sessions
+    @user.staff = false
+    assert_raises(Droom::CswStaffAuthentication::Invalid) { @authentication.sign_out("central-session") }
+    assert_equal "central-session", @user.unique_session_id
+    @settings.staff_login_enabled = false
+    assert_raises(Droom::CswStaffAuthentication::Disabled) { @authentication.sign_out("central-session") }
   end
 
   def test_replay_claim_is_atomic_for_concurrent_redeemers

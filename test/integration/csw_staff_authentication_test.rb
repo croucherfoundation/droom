@@ -82,6 +82,7 @@ STAFF_TEST_APPLICATION.routes.draw do
   get "/csw/staff-authentication/authorize", to: Droom::CswStaffAuthenticationsController.action(:authorize)
   post "/api/csw/staff-authentication/redeem", to: Droom::CswStaffAuthenticationsController.action(:redeem)
   post "/api/csw/staff-authentication/verify", to: Droom::CswStaffAuthenticationsController.action(:verify)
+  post "/api/csw/staff-authentication/sign_out", to: Droom::CswStaffAuthenticationsController.action(:sign_out)
   post "/api/csw/attendee-identity", to: Droom::CswAttendeeIdentitiesController.action(:resolve)
   get "/csw/account-link", to: Droom::CswAttendeeIdentitiesController.action(:show)
   post "/csw/account-link", to: Droom::CswAttendeeIdentitiesController.action(:complete)
@@ -99,6 +100,10 @@ class CswStaffAuthenticationIntegrationTest < Minitest::Test
     def last_request_at = nil
     def colloquial_name = "Croucher Staff"
     def image = OpenStruct.new(attached?: false)
+    def reset_session_ids!
+      self.unique_session_id = "rotated-session"
+      true
+    end
   end
 
   def setup
@@ -130,7 +135,7 @@ class CswStaffAuthenticationIntegrationTest < Minitest::Test
 
   def with_real_exchange
     stubs = Faraday::Adapter::Test::Stubs.new do |stub|
-      %w[redeem verify].each do |action|
+      %w[redeem verify sign_out].each do |action|
         stub.post("/api/csw/staff-authentication/#{action}") do |environment|
           result = Rack::MockRequest.new(STAFF_TEST_APPLICATION).post(
             "https://data.croucher.org.hk#{environment.url.path}",

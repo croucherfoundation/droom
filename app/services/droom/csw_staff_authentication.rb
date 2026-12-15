@@ -93,6 +93,25 @@ module Droom
       }
     end
 
+    def sign_out(session_token)
+      validate_configuration!
+      unless session_token.is_a?(String) && session_token.present? && session_token.bytesize <= 512
+        raise Invalid, "Staff session is missing"
+      end
+      user = @users.undeleted.find_by(unique_session_id: session_token)
+      if user
+        unless user.admin? || user.staff? || user.permitted?("csw.login") ||
+            user.permitted?("csw.helper") || user.permitted?("main2.admin")
+          raise Invalid, "Croucher staff permission is required"
+        end
+        # Invalidate both central browser sessions and signed satellite cookies.
+        unless user.reset_session_ids!
+          raise Unavailable, "Could not sign out the Croucher staff session"
+        end
+      end
+      { "signed_out" => true }
+    end
+
     private
 
     def verified_user!(session_token)
