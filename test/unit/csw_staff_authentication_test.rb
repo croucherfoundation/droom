@@ -24,6 +24,9 @@ class CswStaffAuthenticationTest < Minitest::Test
     def timedout?(_time) = timed_out
     def uid = "staff-uid"
     def colloquial_name = "Croucher Staff"
+    def email = "staff@example.test"
+    def given_name = "Croucher"
+    def family_name = "Staff"
     def image = OpenStruct.new(attached?: false)
     def reset_session_ids!
       self.unique_session_id = "rotated-session"
@@ -42,7 +45,7 @@ class CswStaffAuthenticationTest < Minitest::Test
 
   def setup
     @settings = OpenStruct.new(
-      staff_login_enabled: true, handoff_ttl_seconds: 60,
+      staff_login_enabled: true, personal_attendee_enabled: false, handoff_ttl_seconds: 60,
       allowed_croucher_origins: ["https://data.croucher.org.hk"],
       allowed_csw_callback_urls: [CALLBACK]
     )
@@ -100,6 +103,21 @@ class CswStaffAuthenticationTest < Minitest::Test
     assert_equal "rotated-session", @user.unique_session_id
     assert_raises(Droom::CswStaffAuthentication::Invalid) { @authentication.identity("central-session") }
     assert_equal({ "signed_out" => true }, @authentication.sign_out("central-session"))
+  end
+
+  def test_personal_attendee_identity_is_feature_gated_and_minimal
+    assert_raises(Droom::CswStaffAuthentication::Disabled) do
+      @authentication.personal_attendee("central-session")
+    end
+    @settings.personal_attendee_enabled = true
+    identity = @authentication.personal_attendee("central-session")
+    assert_equal({
+      "uid" => "staff-uid",
+      "email" => "staff@example.test",
+      "given_name" => "Croucher",
+      "family_name" => "Staff"
+    }, identity)
+    refute identity.key?("session_token")
   end
 
   def test_sign_out_never_reports_success_when_session_reset_fails

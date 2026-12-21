@@ -10,10 +10,18 @@ require "active_record"
 module Api
   module Csw; end
 end
-module Csw; end
+module Csw
+  class PersonalAttendeeContext
+    class Conflict < StandardError; end
+    class Unavailable < StandardError; end
+  end
+end
 
 $LOAD_PATH.unshift File.expand_path("../../../droom_client/lib", __dir__)
 require_relative "../../../../dashboard/app/controllers/concerns/internal_redirects"
+module JsonWebToken
+  def jwt_encode(payload, _expires = nil) = "jwt-#{payload.fetch(:attendee_id)}"
+end
 require_relative "../../../droom_client/lib/droom_client/csw_staff_authentication"
 require_relative "../../app/services/droom/csw_staff_authentication"
 require_relative "../../lib/droom/auth_cookie"
@@ -79,10 +87,13 @@ STAFF_TEST_APPLICATION.routes.draw do
   get "/api/csw/staff-authentication/callback", to: "api/csw/staff_authentications#callback"
   get "/api/csw/staff-authentication", to: "api/csw/staff_authentications#show"
   delete "/api/csw/staff-authentication", to: "api/csw/staff_authentications#destroy"
+  post "/api/csw/staff-authentication/personal", to: "api/csw/staff_authentications#personal"
   get "/csw/staff-authentication/authorize", to: Droom::CswStaffAuthenticationsController.action(:authorize)
   post "/api/csw/staff-authentication/redeem", to: Droom::CswStaffAuthenticationsController.action(:redeem)
   post "/api/csw/staff-authentication/verify", to: Droom::CswStaffAuthenticationsController.action(:verify)
   post "/api/csw/staff-authentication/sign_out", to: Droom::CswStaffAuthenticationsController.action(:sign_out)
+  post "/api/csw/staff-authentication/personal_attendee",
+       to: Droom::CswStaffAuthenticationsController.action(:personal_attendee)
   post "/api/csw/attendee-identity", to: Droom::CswAttendeeIdentitiesController.action(:resolve)
   get "/csw/account-link", to: Droom::CswAttendeeIdentitiesController.action(:show)
   post "/csw/account-link", to: Droom::CswAttendeeIdentitiesController.action(:complete)
@@ -93,6 +104,9 @@ end
 class CswStaffAuthenticationIntegrationTest < Minitest::Test
   Staff = Struct.new(:unique_session_id, :active, :staff) do
     def uid = "staff-uid"
+    def email = "staff@example.test"
+    def given_name = "Croucher"
+    def family_name = "Staff"
     def active_for_authentication? = active
     def staff? = staff
     def admin? = false
@@ -113,7 +127,8 @@ class CswStaffAuthenticationIntegrationTest < Minitest::Test
     ENV["DROOM_AUTH_SECRET"] = "test-secret"
     ENV["CSW_DASHBOARD_URL"] = "https://dashboard.croucherscienceweek.hk"
     Settings.csw_authentication = OpenStruct.new(
-      staff_login_enabled: true, handoff_ttl_seconds: 60,
+      staff_login_enabled: true, identity_linking_enabled: true,
+      personal_attendee_enabled: false, handoff_ttl_seconds: 60,
       allowed_croucher_origins: ["https://data.croucher.org.hk"],
       allowed_csw_callback_urls: ["https://dashboard.croucherscienceweek.hk/api/csw/staff-authentication/callback"]
     )
@@ -135,7 +150,7 @@ class CswStaffAuthenticationIntegrationTest < Minitest::Test
 
   def with_real_exchange
     stubs = Faraday::Adapter::Test::Stubs.new do |stub|
-      %w[redeem verify sign_out].each do |action|
+      %w[redeem verify sign_out personal_attendee].each do |action|
         stub.post("/api/csw/staff-authentication/#{action}") do |environment|
           result = Rack::MockRequest.new(STAFF_TEST_APPLICATION).post(
             "https://data.croucher.org.hk#{environment.url.path}",

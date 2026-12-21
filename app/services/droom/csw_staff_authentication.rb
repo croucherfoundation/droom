@@ -112,7 +112,24 @@ module Droom
       { "signed_out" => true }
     end
 
+    def personal_attendee(session_token)
+      validate_personal_attendee!
+      user = verified_user!(session_token)
+      {
+        "uid" => user.uid,
+        "email" => user.email,
+        "given_name" => user.given_name.to_s,
+        "family_name" => user.family_name.to_s
+      }
+    end
+
     private
+
+    def validate_personal_attendee!
+      validate_configuration!
+      raise Disabled, "CSW personal attendee access is disabled" unless
+        @settings&.personal_attendee_enabled == true
+    end
 
     def verified_user!(session_token)
       raise Invalid, "Staff session is missing" unless session_token.is_a?(String) && session_token.present? && session_token.bytesize <= 512

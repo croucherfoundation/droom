@@ -7,6 +7,7 @@ Droom::Engine.routes.draw do
   post "/api/csw/staff-authentication/redeem", to: "csw_staff_authentications#redeem"
   post "/api/csw/staff-authentication/verify", to: "csw_staff_authentications#verify"
   post "/api/csw/staff-authentication/sign_out", to: "csw_staff_authentications#sign_out"
+  post "/api/csw/staff-authentication/personal_attendee", to: "csw_staff_authentications#personal_attendee"
   post "/api/csw/attendee-identity", to: "csw_attendee_identities#resolve"
   get "/csw/account-link", to: "csw_attendee_identities#show"
   post "/csw/account-link", to: "csw_attendee_identities#complete"
