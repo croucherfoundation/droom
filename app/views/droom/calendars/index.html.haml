@@ -4,7 +4,7 @@
       = cal.name
       = action_menulink(cal)
     = action_menu(cal)
-    - cal.events.each do |event|
+    - cal.events.accessible_by(current_ability).each do |event|
       .event
         %span.name
           = event.name

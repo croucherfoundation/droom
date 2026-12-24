@@ -1,7 +1,7 @@
 - date ||= Time.zone.now
 
 - month = date.month
-- month_events = Droom::Event.coincident_with(date.beginning_of_month, date.end_of_month)
+- month_events = Droom::Event.accessible_by(current_ability).coincident_with(date.beginning_of_month, date.end_of_month)
 
 - first_shown = date.beginning_of_month.beginning_of_week(:sunday).to_date
 - last_shown  = date.end_of_month.end_of_week(:sunday).to_date

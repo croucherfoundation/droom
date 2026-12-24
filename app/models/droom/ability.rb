@@ -1,6 +1,7 @@
 module Droom
   class Ability
     include CanCan::Ability
+    PRIVATE_CALENDAR_SCOPING = true
 
     def initialize(user)
       user ||= Droom::User.new
@@ -135,6 +136,21 @@ module Droom
       end
 
       Droom::ScreeningCalendarAccess.apply(self, user)
+      return unless user.persisted? && !user.admin?
+
+      # Match Event#detail_visible_to? before pagination, dashboard limits and
+      # subscription export. Screening has its own staff and assignment rules.
+      hidden = <<~SQL.squish
+        COALESCE(droom_events.private, 0) = 1
+        AND COALESCE(droom_events.public, 0) = 0
+        AND NOT EXISTS (SELECT 1 FROM droom_event_types et
+                        WHERE et.id = droom_events.event_type_id AND et.slug = 'screening')
+        AND NOT EXISTS (SELECT 1 FROM droom_invitations i
+                        WHERE i.event_id = droom_events.id AND i.user_id = ?)
+      SQL
+      cannot :manage, Droom::Event, [hidden, user.id] do |event|
+        event.persisted? && !event.detail_visible_to?(user)
+      end
     end
   end
 end

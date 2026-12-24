@@ -6,13 +6,14 @@
     %span.here
       = t("nav.events.past")
 
-  - years = Droom::Event.pluck(:start).compact.map(&:year)
+  - years = Droom::Event.accessible_by(current_ability).pluck(:start).compact.map(&:year)
   - years.uniq.sort.reverse.take(4).each do |y|
     = link_to_unless_current y, events_url(year: y) do
       %span.here
         = y
 
-  = link_to t(:subscribe_to_calendar), subscribe_events_url(current_user.authentication_token, protocol: "webcal", format: "ics"), class: "subscribe"
+  - if can?(:subscribe, Droom::Event) && current_user.authentication_token.present?
+    = link_to t(:subscribe_to_calendar), subscribe_events_url(current_user.authentication_token, protocol: "webcal", format: "ics"), class: "subscribe"
 
   - if can?(:create, Droom::Event)
     = link_to t(:add_event), droom.new_event_url, :class => "add", :data => {:action => "popup", :affected => "#events"}

@@ -1,6 +1,6 @@
 - start_year = 1978
-- max_year = Droom::Event.pluck(:start).compact.map(&:year).uniq.max
-- years = (start_year..max_year).to_a.reverse
+- max_year = Droom::Event.accessible_by(current_ability).pluck(:start).compact.map(&:year).uniq.max
+- years = max_year ? (start_year..max_year).to_a.reverse : []
 
 .navigation
   .links-group

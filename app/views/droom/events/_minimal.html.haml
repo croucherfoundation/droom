@@ -98,7 +98,7 @@
       .addenda
         = render :partial => 'droom/events/attachments', :locals => {:event => event, skip_gdoc: skip_gdoc}
 
-        - if event_invitation
+        - if event_invitation && event.event_type&.slug != "screening" && can?(:accept, event_invitation) && can?(:refuse, event_invitation)
           %h3
             = t :invite_event
           = render :partial => 'droom/events/event_invitation', :locals => {:event => event}

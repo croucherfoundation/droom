@@ -84,8 +84,16 @@
     .addenda.text-body.full
       = render :partial => 'droom/events/attachments', :locals => {:event => event, skip_gdoc: skip_gdoc}
 
-    - if event_invitation
-      %h3.standard-h3-title
-        = t :invitations
-      = render :partial => 'droom/events/event_invitation', :locals => {:event => event}
-      = render :partial => 'droom/events/invitations', :locals => {:event => event}
+  - unless event.event_type&.slug == "screening"
+    - respond = event_invitation && can?(:accept, event_invitation) && can?(:refuse, event_invitation)
+    - manage = can?(:update, event) && can?(:create, Droom::GroupInvitation)
+    - if respond || manage || (show_folder && event_invitation)
+      %section#calendar-invitations
+        %h3.standard-h3-title= t :invitations
+        - if respond
+          #calendar-response
+            = render 'droom/events/event_invitation', event: event, invitation: event_invitation
+        - if manage
+          = link_to t(:invite_group), droom.new_event_group_invitation_url(event), id: "calendar-manage", class: "btn", data: {action: "popup", affected: "#event_#{event.id}"}
+        - if show_folder && event_invitation
+          = render 'droom/events/invitations', event: event

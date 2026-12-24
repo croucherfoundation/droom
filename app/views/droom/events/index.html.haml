@@ -16,10 +16,11 @@
           = image_tag 'svg/add.svg', width: 18, height: 18 
           = t :add_external_event
 
-    = link_to subscribe_events_url(current_user.authentication_token, protocol: "webcal", format: "ics"), class: "btn"  do
-      %svg
-        %use{href: "#calendar_symbol"}
-      = t :subscribe_to_calendar
+    - if can?(:subscribe, Droom::Event) && current_user.authentication_token.present?
+      = link_to subscribe_events_url(current_user.authentication_token, protocol: "webcal", format: "ics"), class: "btn", id: "calendar-subscribe" do
+        %svg
+          %use{href: "#calendar_symbol"}
+        = t :subscribe_to_calendar
 
 - content_for :subnavbar do
   = render :partial => 'subnavbar'

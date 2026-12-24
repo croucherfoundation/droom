@@ -13,7 +13,7 @@
     - if past 
       .parent_custom_dropdown
         - start_year = 1978
-        - max_year = Droom::Event.pluck(:start).compact.map(&:year).uniq.max
-        - years = (start_year..max_year).to_a.reverse
+        - max_year = Droom::Event.accessible_by(current_ability).pluck(:start).compact.map(&:year).uniq.max
+        - years = max_year ? (start_year..max_year).to_a.reverse : []
 
         = select_tag "year", options_for_select(years, params[:year]), { include_blank: t(:filter_year), class: "facet custom_year_width custom_dropdown custom-img" }

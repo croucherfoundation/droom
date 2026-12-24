@@ -5,7 +5,8 @@ module Droom
     load_and_authorize_resource :event, :class => Droom::Event
     load_and_authorize_resource :invitation, :through => :event, :class => Droom::Invitation
     before_action :authorize_screening_audience_change, only: [:new, :create, :destroy]
-    
+    before_action :require_meeting_invitation, only: [:accept, :refuse, :toggle]
+
     def destroy
       @invitation.destroy
       head :ok
@@ -56,6 +57,10 @@ module Droom
     end
 
   protected
+
+    def require_meeting_invitation
+      head :forbidden if @event.event_type&.slug == "screening" || @invitation.user_id != current_user.id
+    end
 
     def authorize_screening_audience_change
       authorize! :update, @event if @event.event_type&.slug == "screening"
